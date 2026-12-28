@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Be Together, Every Language — Scroll-Driven Typographic Portrait</title>
+
+  <!-- Google Fonts: Cormorant Garamond (poetic captions) & Inter (minimal UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-noir: #070606;
+      --ivory: #f6ead6;
+      --champagne: #e8c49a;
+      --glass-bg: rgba(14, 11, 10, 0.74);
+      --glass-border: rgba(232, 196, 154, 0.18);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: auto;
+      background-color: var(--bg-noir);
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-noir);
+      color: var(--ivory);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Tall scroll track driving the 0% -> 100% reveal */
+    #scrollTrack {
+      position: relative;
+      width: 100%;
+      height: 460vh;
+      touch-action: pan-y;
+    }
+
+    /* Sticky full-viewport canvas stage with dvh fallback */
+    #stickyStage {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-noir);
+      touch-action: pan-y;
+    }
+
+    #portraitCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+
+    .serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    }
+
+    /* Cinematic radial vignette */
+    .vignette-overlay {
+      pointer-events: none;
+      background: radial-gradient(
+        circle at center,
+        rgba(7, 6, 6, 0) 40%,
+        rgba(7, 6, 6, 0.48) 76%,
+        rgba(7, 6, 6, 0.92) 100%
+      );
+    }
+
+    /* Safe-area header & footer positioning */
+    .safe-header {
+      top: calc(1.5rem + var(--safe-top));
+    }
+    .safe-bottom-bar {
+      bottom: calc(1rem + var(--safe-bottom));
+    }
+    .safe-scroll-prompt {
+      bottom: calc(5.25rem + var(--safe-bottom));
+    }
+    .safe-tune-popover {
+      bottom: calc(4.75rem + var(--safe-bottom));
+    }
+
+    /* Poetic whisper caption */
+    .poetic-caption {
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      text-shadow: 0 2px 28px rgba(232, 196, 154, 0.38), 0 1px 14px rgba(7, 6, 6, 0.95);
+    }
+
+    /* Frosted glass surface */
+    .glass-surface {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(246, 234, 214, 0.08);
+    }
+
+    .glass-btn {
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .glass-btn:hover {
+      background: rgba(232, 196, 154, 0.16);
+      border-color: rgba(232, 196, 154, 0.34);
+      color: #fff9f0;
+    }
+    .glass-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Floating language tooltip pill */
+    #langTooltip {
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.06s linear;
+      will-change: transform, opacity;
+    }
+
+    /* Animated scroll prompt at scroll 0% */
+    @keyframes floatDown {
+      0%, 100% { transform: translateY(0); opacity: 0.55; }
+      50% { transform: translateY(6px); opacity: 1; }
+    }
+    .scroll-chevron {
+      animation: floatDown 2s ease-in-out infinite;
+    }
+    #scrollPrompt {
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    /* Studio range sliders (thumb-friendly) */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: rgba(246, 234, 214, 0.22);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--champagne);
+      border: 2px solid #070606;
+      box-shadow: 0 0 8px rgba(232, 196, 154, 0.65);
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--champagne);
+      border: 2px solid #070606;
+      cursor: pointer;
+    }
+
+    /* Brief fade-in loader */
+    #stageLoader {
+      transition: opacity 0.55s ease;
+    }
+
+    /* Mobile Tune popover */
+    #mobileTunePopover {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    /* Drag & drop overlay */
+    #dropOverlay {
+      transition: opacity 0.25s ease;
+    }
+
+    /* Gift mode hides all UI chrome and scroll hints */
+    body.gift-mode .ui-chrome {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    body.gift-mode #giftExitHint {
+      opacity: 0.22;
+      pointer-events: auto;
+    }
+    body.gift-mode #giftExitHint:hover {
+      opacity: 0.92;
+    }
+
+    /* Animated music equalizer bars */
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bars {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+      width: 12px;
+    }
+    .eq-bars span {
+      display: block;
+      width: 2.5px;
+      height: 100%;
+      border-radius: 999px;
+      background-color: var(--champagne);
+      transform-origin: bottom;
+    }
+    #btnMusicToggle.is-playing .eq-bars {
+      display: flex;
+    }
+    #btnMusicToggle.is-playing .music-note-icon {
+      display: none;
+    }
+    #btnMusicToggle.is-playing .eq-bars span:nth-child(1) {
+      animation: eqBar 0.75s ease-in-out infinite;
+    }
+    #btnMusicToggle.is-playing .eq-bars span:nth-child(2) {
+      animation: eqBar 0.55s ease-in-out 0.15s infinite;
+    }
+    #btnMusicToggle.is-playing .eq-bars span:nth-child(3) {
+      animation: eqBar 0.85s ease-in-out 0.3s infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Brief Fade-in Loader -->
+  <div id="stageLoader" class="fixed inset-0 z-50 bg-[#070606] flex flex-col items-center justify-center gap-3 pointer-events-none">
+    <span class="serif-editorial italic text-2xl sm:text-3xl text-[#f6ead6] tracking-wide opacity-90">Be together</span>
+    <div class="w-16 h-[1px] bg-gradient-to-r from-transparent via-[#e8c49a]/70 to-transparent"></div>
+  </div>
+
+  <!-- Tall Scroll Container (460vh) -->
+  <div id="scrollTrack">
+    <!-- Sticky Full-Screen Canvas Stage -->
+    <div id="stickyStage">
+      <canvas id="portraitCanvas"></canvas>
+
+      <!-- Subtle Noir Vignette -->
+      <div class="vignette-overlay absolute inset-0 z-10"></div>
+
+      <!-- Poetic Whisper Caption (Top Center) -->
+      <header class="safe-header absolute left-0 right-0 z-20 flex justify-center pointer-events-none px-4 text-center">
+        <h1 id="poeticCaption" class="serif-editorial poetic-caption italic font-normal text-2xl sm:text-4xl tracking-wide text-[#f6ead6] opacity-0 translate-y-2">
+          One phrase.
+        </h1>
+      </header>
+
+      <!-- Minimal Vertical Scroll Progress Indicator (Right Edge) -->
+      <div class="ui-chrome fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none transition-opacity duration-300">
+        <div class="w-[2px] h-24 sm:h-32 rounded-full bg-[#f6ead6]/12 overflow-hidden relative">
+          <div id="scrollProgressBar" class="w-full bg-gradient-to-b from-[#e8c49a]/60 to-[#e8c49a] rounded-full" style="height: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Animated Scroll Prompt (Visible at Scroll 0%, Fades Out on Scroll) -->
+      <div id="scrollPrompt" class="ui-chrome safe-scroll-prompt absolute left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-none">
+        <span class="text-[11px] sm:text-xs uppercase tracking-[0.26em] text-[#e8c49a]/85 font-light whitespace-nowrap">Scroll down to reveal</span>
+        <div class="scroll-chevron flex flex-col items-center">
+          <div class="w-px h-5 bg-gradient-to-b from-transparent to-[#e8c49a]/80"></div>
+          <svg class="w-3.5 h-3.5 text-[#e8c49a] -mt-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Floating Language Spotlight Pill -->
+      <div id="langTooltip" class="fixed top-0 left-0 z-30 opacity-0 glass-surface rounded-full px-3.5 py-1.5 flex items-center gap-2 max-w-[260px]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#e8c49a] shadow-[0_0_8px_#e8c49a] shrink-0"></span>
+        <span id="langTooltipName" class="serif-editorial italic text-sm sm:text-base text-[#f6ead6] tracking-wide whitespace-nowrap">English</span>
+        <span class="text-[#f6ead6]/30 text-xs">·</span>
+        <span id="langTooltipPhrase" class="text-[11px] sm:text-xs text-[#e8c49a]/90 truncate">Be together</span>
+      </div>
+
+      <!-- Mobile Floating Tune Popover (Clarity & Contrast) -->
+      <div id="mobileTunePopover" class="ui-chrome md:hidden safe-tune-popover fixed left-1/2 -translate-x-1/2 z-40 glass-surface rounded-2xl px-4 py-3.5 w-[min(88vw,300px)] flex flex-col gap-3 opacity-0 pointer-events-none translate-y-2">
+        <div class="flex items-center justify-between text-xs text-[#f6ead6]/85">
+          <span>Clarity</span>
+          <span id="mobileClarityVal" class="text-[#e8c49a] tabular-nums">18%</span>
+        </div>
+        <input id="sliderClarityMobile" type="range" min="0" max="45" value="18" class="studio-slider w-full" />
+
+        <div class="flex items-center justify-between text-xs text-[#f6ead6]/85 mt-1">
+          <span>Contrast</span>
+          <span id="mobileContrastVal" class="text-[#e8c49a] tabular-nums">125%</span>
+        </div>
+        <input id="sliderContrastMobile" type="range" min="90" max="175" value="125" class="studio-slider w-full" />
+      </div>
+
+      <!-- Responsive Thumb-Friendly Bottom Control Pill -->
+      <div id="controlPill" class="ui-chrome safe-bottom-bar fixed left-1/2 -translate-x-1/2 z-40 glass-surface rounded-full px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-1.5 sm:gap-3 max-w-[96vw] transition-opacity duration-300">
+        <!-- Upload Photo -->
+        <button id="btnUpload" class="glass-btn flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-full text-xs font-medium text-[#f6ead6] border border-transparent cursor-pointer shrink-0" title="Upload Photo (or drag & drop anywhere)">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#e8c49a]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span>Photo</span>
+        </button>
+
+        <div class="w-px h-4 bg-[#f6ead6]/15 shrink-0"></div>
+
+        <!-- Desktop Inline Sliders (md+) -->
+        <div class="hidden md:flex items-center gap-3 shrink-0">
+          <label class="flex items-center gap-1.5 text-[11px] text-[#f6ead6]/75" title="Photo Clarity Blend">
+            <span>Clarity</span>
+            <input id="sliderClarity" type="range" min="0" max="45" value="18" class="studio-slider w-16" />
+          </label>
+          <label class="flex items-center gap-1.5 text-[11px] text-[#f6ead6]/75" title="Portrait Contrast">
+            <span>Contrast</span>
+            <input id="sliderContrast" type="range" min="90" max="175" value="125" class="studio-slider w-16" />
+          </label>
+          <div class="w-px h-4 bg-[#f6ead6]/15"></div>
+        </div>
+
+        <!-- Mobile Tune Popover Toggle (<md) -->
+        <button id="btnMobileTune" class="md:hidden glass-btn flex items-center gap-1 px-3 py-2 rounded-full text-xs text-[#f6ead6]/90 border border-transparent cursor-pointer shrink-0" title="Adjust Clarity & Contrast">
+          <svg class="w-4 h-4 text-[#e8c49a]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+          </svg>
+          <span>Tune</span>
+        </button>
+
+        <!-- Tone Switcher -->
+        <button id="btnTone" class="glass-btn px-3 py-2 sm:px-2.5 sm:py-1 rounded-full text-xs sm:text-[11px] text-[#e8c49a] border border-[#e8c49a]/25 cursor-pointer shrink-0 whitespace-nowrap" title="Switch Film Color Tone">
+          Sepia Rose
+        </button>
+
+        <div class="w-px h-4 bg-[#f6ead6]/15 shrink-0"></div>
+
+        <!-- Background Music Play/Pause & Upload MP3 -->
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button id="btnMusicToggle" class="glass-btn p-2 sm:p-1.5 rounded-full text-[#e8c49a] border border-transparent cursor-pointer flex items-center justify-center" title="Play / Pause Music (Press M)">
+            <svg class="music-note-icon w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 11-.99-3.467l2.31-.66a2.25 2.25 0 001.632-2.163zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 01-.99-3.467l2.31-.66A2.25 2.25 0 009 15.553z" />
+            </svg>
+            <span class="eq-bars" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+          </button>
+          <button id="btnUploadAudio" class="glass-btn p-1.5 sm:p-1 rounded-full text-[#f6ead6]/65 hover:text-[#e8c49a] border border-transparent cursor-pointer" title="Choose MP3 Song">
+            <svg class="w-3.5 h-3.5 sm:w-3 sm:h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Gift Mode Toggle (Eye Icon / Press H) -->
+        <button id="btnGiftMode" class="glass-btn p-2 sm:p-1.5 rounded-full text-[#f6ead6]/80 border border-transparent cursor-pointer shrink-0" title="Gift Mode — Hide UI (Press H)">
+          <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Subtle Gift Mode Exit Button -->
+      <button id="giftExitHint" class="safe-bottom-bar fixed right-4 z-50 opacity-0 pointer-events-none glass-surface rounded-full px-3.5 py-2 text-xs text-[#f6ead6] cursor-pointer transition-opacity duration-300" title="Exit Gift Mode (H)">
+        Exit Gift Mode
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="photoUploadInput" accept="image/*" class="hidden" />
+  <input type="file" id="audioUploadInput" accept="audio/mpeg,audio/mp3,audio/*" class="hidden" />
+
+  <!-- Background MP3 Audio -->
+  <audio id="bgMusic" loop preload="auto" playsinline></audio>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="fixed inset-0 z-50 bg-[#070606]/85 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none">
+    <div class="glass-surface rounded-3xl px-10 py-8 text-center border-dashed border-2 border-[#e8c49a]/60">
+      <p class="serif-editorial italic text-3xl text-[#f6ead6] mb-1">Drop your photo here</p>
+      <p class="text-xs text-[#e8c49a]/80">Scroll to reveal it in 60 languages</p>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Message -->
+  <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 glass-surface rounded-full px-4 py-1.5 text-xs text-[#f6ead6] opacity-0 pointer-events-none transition-opacity duration-300">
+    Portrait updated
+  </div>
+
+  <script>
+    // =========================================================================
+    // PERSONAL PHOTO SETTING:
+    // Put your photo filename here (e.g. "my-photo.jpg") when hosting online.
+    // If it is missing or fails to load, the built-in studio portrait is used.
+    // =========================================================================
+    const CUSTOM_PHOTO_URL = "my-photo.jpg";
+
+    // =========================================================================
+    // PERSONAL BACKGROUND SONG SETTING:
+    // Put your MP3 filename here (e.g. "my-song.mp3") in the same folder when
+    // hosting online. You can also click the + icon next to the music note to
+    // test any local MP3 file right in the preview.
+    // =========================================================================
+    const CUSTOM_SONG_URL = "my-song.mp3";
+
+    /**
+     * =========================================================================
+     * 60 WORLD LANGUAGES — "BE TOGETHER"
+     * =========================================================================
+     */
+    const LANGUAGES = [
+      { lang: "English", text: "Be together" },
+      { lang: "Hindi", text: "साथ रहें" },
+      { lang: "Bengali", text: "একসাথে থাকি" },
+      { lang: "Tamil", text: "ஒன்றாக இருப்போம்" },
+      { lang: "Telugu", text: "కలిసి ఉందాం" },
+      { lang: "Urdu", text: "ساتھ رہیں" },
+      { lang: "French", text: "Être ensemble" },
+      { lang: "Spanish", text: "Estar juntos" },
+      { lang: "Italian", text: "Stare insieme" },
+      { lang: "German", text: "Zusammen sein" },
+      { lang: "Japanese", text: "一緒にいよう" },
+      { lang: "Korean", text: "함께하자" },
+      { lang: "Mandarin", text: "在一起" },
+      { lang: "Arabic", text: "لنكن معاً" },
+      { lang: "Russian", text: "Быть вместе" },
+      { lang: "Portuguese", text: "Estar juntos" },
+      { lang: "Turkish", text: "Birlikte olalım" },
+      { lang: "Greek", text: "Να είμαστε μαζί" },
+      { lang: "Dutch", text: "Samen zijn" },
+      { lang: "Swedish", text: "Vara tillsammans" },
+      { lang: "Polish", text: "Bądźmy razem" },
+      { lang: "Vietnamese", text: "Ở bên nhau" },
+      { lang: "Thai", text: "อยู่ด้วยกัน" },
+      { lang: "Indonesian", text: "Tetap bersama" },
+      { lang: "Swahili", text: "Kuwa pamoja" },
+      { lang: "Hawaiian", text: "Noho pū" },
+      { lang: "Irish", text: "Bí le chéile" },
+      { lang: "Welsh", text: "Bod gyda'n gilydd" },
+      { lang: "Icelandic", text: "Vera saman" },
+      { lang: "Filipino", text: "Magsama tayo" },
+      { lang: "Lithuanian", text: "Būkime kartu" },
+      { lang: "Czech", text: "Být spolu" },
+      { lang: "Finnish", text: "Ollaan yhdessä" },
+      { lang: "Danish", text: "Være sammen" },
+      { lang: "Norwegian", text: "Være sammen" },
+      { lang: "Hebrew", text: "להיות ביחד" },
+      { lang: "Marathi", text: "एकत्र राहूया" },
+      { lang: "Punjabi", text: "ਇਕੱਠੇ ਰਹੀਏ" },
+      { lang: "Gujarati", text: "સાથે રહીએ" },
+      { lang: "Kannada", text: "ಜೊತೆಯಾಗಿರೋಣ" },
+      { lang: "Malayalam", text: "ഒന്നായിരിക്കാം" },
+      { lang: "Persian", text: "با هم باشیم" },
+      { lang: "Armenian", text: "Լինենք միասին" },
+      { lang: "Georgian", text: "ვიყოთ ერთად" },
+      { lang: "Ukrainian", text: "Бути разом" },
+      { lang: "Hungarian", text: "Legyünk együtt" },
+      { lang: "Romanian", text: "Să fim împreună" },
+      { lang: "Malay", text: "Bersama-sama" },
+      { lang: "Scottish Gaelic", text: "Bi còmhla" },
+      { lang: "Catalan", text: "Estar junts" },
+      { lang: "Croatian", text: "Biti zajedno" },
+      { lang: "Serbian", text: "Бити заједно" },
+      { lang: "Slovak", text: "Byť spolu" },
+      { lang: "Slovenian", text: "Biti skupaj" },
+      { lang: "Bulgarian", text: "Да бъдем заедно" },
+      { lang: "Estonian", text: "Olla koos" },
+      { lang: "Latvian", text: "Būt kopā" },
+      { lang: "Albanian", text: "Të jemi bashkë" },
+      { lang: "Afrikaans", text: "Wees saam" },
+      { lang: "Nepali", text: "सँगै रहौं" }
+    ];
+
+    /**
+     * =========================================================================
+     * DOM REFERENCES & ADAPTIVE ENGINE CONFIGURATION
+     * =========================================================================
+     */
+    const stageLoader = document.getElementById("stageLoader");
+    const canvas = document.getElementById("portraitCanvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const captionEl = document.getElementById("poeticCaption");
+    const scrollPromptEl = document.getElementById("scrollPrompt");
+    const scrollProgressBar = document.getElementById("scrollProgressBar");
+    const tooltipEl = document.getElementById("langTooltip");
+    const tooltipNameEl = document.getElementById("langTooltipName");
+    const tooltipPhraseEl = document.getElementById("langTooltipPhrase");
+    const uploadInput = document.getElementById("photoUploadInput");
+    const audioUploadInput = document.getElementById("audioUploadInput");
+    const bgMusic = document.getElementById("bgMusic");
+    const btnMusicToggle = document.getElementById("btnMusicToggle");
+    const btnUploadAudio = document.getElementById("btnUploadAudio");
+    const dropOverlay = document.getElementById("dropOverlay");
+    const toastBox = document.getElementById("toastBox");
+
+    const mobileTunePopover = document.getElementById("mobileTunePopover");
+    const btnMobileTune = document.getElementById("btnMobileTune");
+    const sliderClarity = document.getElementById("sliderClarity");
+    const sliderContrast = document.getElementById("sliderContrast");
+    const sliderClarityMobile = document.getElementById("sliderClarityMobile");
+    const sliderContrastMobile = document.getElementById("sliderContrastMobile");
+    const mobileClarityVal = document.getElementById("mobileClarityVal");
+    const mobileContrastVal = document.getElementById("mobileContrastVal");
+
+    // Adaptive resolution for smooth performance across phones, tablets, and desktops
+    const ENGINE_SIZE = window.innerWidth >= 1024 ? 3200 : (window.innerWidth >= 640 ? 2400 : 1800);
+
+    // Offscreen canvases
+    const textMaskCanvas = document.createElement("canvas");
+    const textMaskCtx = textMaskCanvas.getContext("2d");
+
+    const heroOnlyCanvas = document.createElement("canvas");
+    const heroOnlyCtx = heroOnlyCanvas.getContext("2d");
+
+    const uniformTextCanvas = document.createElement("canvas");
+    const uniformTextCtx = uniformTextCanvas.getContext("2d");
+
+    const photoProcCanvas = document.createElement("canvas");
+    const photoProcCtx = photoProcCanvas.getContext("2d", { willReadFrequently: true });
+
+    const compositeCanvas = document.createElement("canvas");
+    const compositeCtx = compositeCanvas.getContext("2d");
+
+    // Studio tuning state
+    const TONES = [
+      { id: "sepia-rose", label: "Sepia Rose" },
+      { id: "true-color", label: "True Color" },
+      { id: "noir-bw",    label: "Noir B&W" }
+    ];
+    let toneIndex = 0;
+
+    const tune = {
+      tone: "sepia-rose",
+      clarity: 0.18,
+      contrast: 1.25,
+      sharpen: 0.68
+    };
+
+    // Spatial lookup grid for language hover tooltips
+    let rowData = [];
+    let rowHeightPx = 22;
+    let currentSourceImage = null;
+
+    // Viewport state
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Scroll-driven reveal state (0.0 at top -> 1.0 at bottom)
+    let targetScroll = 0;
+    let smoothScroll = 0;
+    let currentCaption = "";
+    let needsRender = true;
+    let lastFrameTime = performance.now();
+
+    // Pointer / Spotlight state
+    const pointer = {
+      active: false,
+      x: -1000,
+      y: -1000,
+      hoveredItem: null,
+      touchStartY: 0,
+      isScrollingTouch: false
+    };
+
+    // Audio state
+    let hasAudioSource = false;
+    let isMusicPlaying = false;
+    let userPausedMusic = false;
+    let audioFadeFrame = null;
+
+    /**
+     * =========================================================================
+     * UTILITIES
+     * =========================================================================
+     */
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function showToast(msg) {
+      toastBox.textContent = msg;
+      toastBox.style.opacity = "1";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        toastBox.style.opacity = "0";
+      }, 2200);
+    }
+
+    function updateMilestoneCaption(p) {
+      let next = "";
+      if (p <= 0.22) {
+        next = "One phrase.";
+      } else if (p >= 0.28 && p <= 0.56) {
+        next = "Sixty languages.";
+      } else if (p >= 0.62 && p <= 0.85) {
+        next = "Thousands of words.";
+      } else if (p >= 0.89) {
+        next = "Be together, in every language.";
+      }
+
+      if (next === "") {
+        captionEl.style.opacity = "0";
+        captionEl.style.transform = "translateY(6px)";
+        return;
+      }
+
+      if (currentCaption !== next) {
+        currentCaption = next;
+        captionEl.style.opacity = "0";
+        captionEl.style.transform = "translateY(8px)";
+        clearTimeout(updateMilestoneCaption._t);
+        updateMilestoneCaption._t = setTimeout(() => {
+          captionEl.textContent = next;
+          captionEl.style.opacity = "1";
+          captionEl.style.transform = "translateY(0px)";
+        }, 160);
+      } else {
+        captionEl.style.opacity = "1";
+        captionEl.style.transform = "translateY(0px)";
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 1. BUILD ULTRA-DENSE 60-LANGUAGE TEXT MASK & HERO CENTER PHRASE
+     * =========================================================================
+     */
+    function buildTextMaskAndGrid() {
+      const S = ENGINE_SIZE;
+      textMaskCanvas.width = S;
+      textMaskCanvas.height = S;
+      heroOnlyCanvas.width = S;
+      heroOnlyCanvas.height = S;
+      uniformTextCanvas.width = S;
+      uniformTextCanvas.height = S;
+
+      textMaskCtx.clearRect(0, 0, S, S);
+      heroOnlyCtx.clearRect(0, 0, S, S);
+      uniformTextCtx.clearRect(0, 0, S, S);
+
+      const fontSize = Math.round(S * 0.0066);
+      rowHeightPx = Math.round(fontSize * 0.96);
+      const numRows = Math.ceil(S / rowHeightPx);
+      const centerRow = Math.floor(numRows / 2);
+
+      const fontStack = `600 ${fontSize}px "Inter", "Segoe UI", "Hiragino Sans", "Malgun Gothic", "Noto Sans", system-ui, sans-serif`;
+      textMaskCtx.font = fontStack;
+      textMaskCtx.textBaseline = "middle";
+      textMaskCtx.fillStyle = "#ffffff";
+
+      uniformTextCtx.font = fontStack;
+      uniformTextCtx.textBaseline = "middle";
+
+      const gap = Math.max(4, Math.round(fontSize * 0.28));
+
+      // Deterministic PRNG for balanced typographic texture
+      let seed = 2026;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      rowData = [];
+
+      for (let r = 0; r < numRows; r++) {
+        const y = r * rowHeightPx + rowHeightPx * 0.5;
+        const items = [];
+        let x = -Math.floor(rand() * fontSize * 3.5);
+
+        if (r === centerRow) {
+          const heroText = "Be together";
+          const heroFont = `italic 600 ${Math.round(fontSize * 1.24)}px "Cormorant Garamond", Georgia, serif`;
+          textMaskCtx.font = heroFont;
+          const heroW = textMaskCtx.measureText(heroText).width;
+          const heroX = (S - heroW) / 2;
+
+          // Left of hero
+          textMaskCtx.font = fontStack;
+          let lx = heroX - gap * 1.6;
+          const leftItems = [];
+          while (lx > -160) {
+            const item = LANGUAGES[Math.floor(rand() * LANGUAGES.length)];
+            const w = textMaskCtx.measureText(item.text).width;
+            lx -= w;
+            textMaskCtx.fillText(item.text, lx, y);
+            uniformTextCtx.fillStyle = "rgba(232, 196, 154, 0.34)";
+            uniformTextCtx.fillText(item.text, lx, y);
+            leftItems.push({ x: lx, w, lang: item.lang, text: item.text });
+            lx -= gap;
+          }
+          leftItems.reverse();
+          items.push(...leftItems);
+
+          // Hero center "Be together" on mask + dedicated glowing hero layer
+          textMaskCtx.font = heroFont;
+          textMaskCtx.fillText(heroText, heroX, y);
+
+          heroOnlyCtx.font = heroFont;
+          heroOnlyCtx.textBaseline = "middle";
+          heroOnlyCtx.shadowColor = "rgba(232, 196, 154, 0.95)";
+          heroOnlyCtx.shadowBlur = fontSize * 1.1;
+          heroOnlyCtx.fillStyle = "#fff6e8";
+          heroOnlyCtx.fillText(heroText, heroX, y);
+          heroOnlyCtx.shadowBlur = 0;
+
+          items.push({ x: heroX, w: heroW, lang: "English", text: heroText, isHero: true });
+
+          // Right of hero
+          textMaskCtx.font = fontStack;
+          let rx = heroX + heroW + gap * 1.6;
+          while (rx < S + 160) {
+            const item = LANGUAGES[Math.floor(rand() * LANGUAGES.length)];
+            const w = textMaskCtx.measureText(item.text).width;
+            textMaskCtx.fillText(item.text, rx, y);
+            uniformTextCtx.fillStyle = "rgba(232, 196, 154, 0.34)";
+            uniformTextCtx.fillText(item.text, rx, y);
+            items.push({ x: rx, w, lang: item.lang, text: item.text });
+            rx += w + gap;
+          }
+
+          rowData.push(items);
+          continue;
+        }
+
+        while (x < S + 120) {
+          const item = LANGUAGES[Math.floor(rand() * LANGUAGES.length)];
+          const w = textMaskCtx.measureText(item.text).width;
+          textMaskCtx.fillText(item.text, x, y);
+
+          const uAlpha = (0.22 + rand() * 0.24).toFixed(2);
+          uniformTextCtx.fillStyle = `rgba(232, 196, 154, ${uAlpha})`;
+          uniformTextCtx.fillText(item.text, x, y);
+
+          items.push({ x, w, lang: item.lang, text: item.text });
+          x += w + gap;
+        }
+
+        rowData.push(items);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 2. BUILT-IN HIGH-CONTRAST STUDIO PLACEHOLDER PORTRAIT (OFFLINE)
+     * =========================================================================
+     */
+    function drawHighArtPlaceholder(targetCtx, S) {
+      targetCtx.clearRect(0, 0, S, S);
+
+      const bg = targetCtx.createRadialGradient(S * 0.52, S * 0.44, S * 0.04, S * 0.5, S * 0.5, S * 0.65);
+      bg.addColorStop(0, "#2b1c14");
+      bg.addColorStop(0.5, "#120b09");
+      bg.addColorStop(1, "#050404");
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(0, 0, S, S);
+
+      const cx = S * 0.5;
+      const cy = S * 0.49;
+      const u = S * 0.36;
+
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+
+      const rim = targetCtx.createRadialGradient(u * 0.12, -u * 0.14, u * 0.25, 0, 0, u * 1.25);
+      rim.addColorStop(0, "rgba(252, 222, 184, 0.32)");
+      rim.addColorStop(0.55, "rgba(185, 122, 78, 0.10)");
+      rim.addColorStop(1, "rgba(0, 0, 0, 0)");
+      targetCtx.fillStyle = rim;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, u * 1.25, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Hair silhouette
+      targetCtx.fillStyle = "#110a08";
+      targetCtx.beginPath();
+      targetCtx.moveTo(-u * 0.85, u * 1.3);
+      targetCtx.bezierCurveTo(-u * 1.02, u * 0.3, -u * 0.92, -u * 0.82, -u * 0.12, -u * 0.96);
+      targetCtx.bezierCurveTo(u * 0.62, -u * 1.06, u * 1.04, -u * 0.42, u * 0.92, u * 0.52);
+      targetCtx.bezierCurveTo(u * 0.86, u * 0.92, u * 0.8, u * 1.15, u * 0.72, u * 1.35);
+      targetCtx.lineTo(-u * 0.85, u * 1.35);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // Neck & shoulders
+      const neckGrad = targetCtx.createLinearGradient(-u * 0.18, u * 0.48, u * 0.42, u * 1.15);
+      neckGrad.addColorStop(0, "#d4a682");
+      neckGrad.addColorStop(0.45, "#875c40");
+      neckGrad.addColorStop(1, "#1e120c");
+      targetCtx.fillStyle = neckGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-u * 0.24, u * 0.48);
+      targetCtx.quadraticCurveTo(-u * 0.22, u * 0.84, -u * 0.62, u * 1.18);
+      targetCtx.lineTo(u * 0.60, u * 1.18);
+      targetCtx.quadraticCurveTo(u * 0.25, u * 0.82, u * 0.25, u * 0.46);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // Face with directional key light
+      const faceGrad = targetCtx.createRadialGradient(u * 0.14, -u * 0.14, u * 0.04, 0, u * 0.04, u * 0.72);
+      faceGrad.addColorStop(0, "#fff0dc");
+      faceGrad.addColorStop(0.38, "#e6be98");
+      faceGrad.addColorStop(0.72, "#9c6c4c");
+      faceGrad.addColorStop(1, "#331e13");
+      targetCtx.fillStyle = faceGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -u * 0.64);
+      targetCtx.bezierCurveTo(u * 0.48, -u * 0.64, u * 0.56, -u * 0.12, u * 0.46, u * 0.26);
+      targetCtx.bezierCurveTo(u * 0.36, u * 0.58, u * 0.12, u * 0.70, -u * 0.04, u * 0.70);
+      targetCtx.bezierCurveTo(-u * 0.25, u * 0.70, -u * 0.44, u * 0.50, -u * 0.51, u * 0.18);
+      targetCtx.bezierCurveTo(-u * 0.57, -u * 0.18, -u * 0.46, -u * 0.64, 0, -u * 0.64);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // Cheekbone highlight
+      const key = targetCtx.createRadialGradient(u * 0.16, -u * 0.24, u * 0.02, u * 0.12, -u * 0.18, u * 0.38);
+      key.addColorStop(0, "rgba(255, 250, 240, 0.92)");
+      key.addColorStop(0.45, "rgba(252, 228, 200, 0.38)");
+      key.addColorStop(1, "rgba(252, 228, 200, 0)");
+      targetCtx.fillStyle = key;
+      targetCtx.beginPath();
+      targetCtx.arc(u * 0.12, -u * 0.18, u * 0.38, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Rose blush
+      const drawBlush = (bx, by, br) => {
+        const b = targetCtx.createRadialGradient(bx, by, 0, bx, by, br);
+        b.addColorStop(0, "rgba(224, 112, 108, 0.42)");
+        b.addColorStop(1, "rgba(224, 112, 108, 0)");
+        targetCtx.fillStyle = b;
+        targetCtx.beginPath();
+        targetCtx.arc(bx, by, br, 0, Math.PI * 2);
+        targetCtx.fill();
+      };
+      drawBlush(-u * 0.25, u * 0.15, u * 0.19);
+      drawBlush(u * 0.26, u * 0.14, u * 0.20);
+
+      // Nose bridge
+      const nose = targetCtx.createLinearGradient(-u * 0.03, -u * 0.12, u * 0.06, u * 0.16);
+      nose.addColorStop(0, "rgba(255, 248, 236, 0.8)");
+      nose.addColorStop(1, "rgba(255, 234, 206, 0.2)");
+      targetCtx.strokeStyle = nose;
+      targetCtx.lineWidth = u * 0.042;
+      targetCtx.lineCap = "round";
+      targetCtx.beginPath();
+      targetCtx.moveTo(u * 0.01, -u * 0.12);
+      targetCtx.quadraticCurveTo(u * 0.03, u * 0.05, u * 0.01, u * 0.16);
+      targetCtx.stroke();
+
+      // Eyebrows
+      targetCtx.strokeStyle = "rgba(32, 18, 12, 0.9)";
+      targetCtx.lineWidth = u * 0.032;
+      targetCtx.lineCap = "round";
+      targetCtx.beginPath();
+      targetCtx.moveTo(-u * 0.35, -u * 0.18);
+      targetCtx.quadraticCurveTo(-u * 0.20, -u * 0.26, -u * 0.07, -u * 0.19);
+      targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(u * 0.08, -u * 0.20);
+      targetCtx.quadraticCurveTo(u * 0.22, -u * 0.28, u * 0.37, -u * 0.19);
+      targetCtx.stroke();
+
+      // Eyes with catchlights
+      const drawEye = (ex, ey) => {
+        targetCtx.save();
+        targetCtx.translate(ex, ey);
+
+        const sock = targetCtx.createRadialGradient(0, 0, u * 0.02, 0, 0, u * 0.14);
+        sock.addColorStop(0, "rgba(48, 28, 18, 0.58)");
+        sock.addColorStop(1, "rgba(48, 28, 18, 0)");
+        targetCtx.fillStyle = sock;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, u * 0.14, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = "#efe0ce";
+        targetCtx.beginPath();
+        targetCtx.moveTo(-u * 0.105, 0);
+        targetCtx.quadraticCurveTo(0, -u * 0.072, u * 0.105, 0);
+        targetCtx.quadraticCurveTo(0, u * 0.058, -u * 0.105, 0);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        targetCtx.fillStyle = "#170d08";
+        targetCtx.beginPath();
+        targetCtx.arc(0, -u * 0.004, u * 0.046, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.beginPath();
+        targetCtx.arc(u * 0.016, -u * 0.018, u * 0.016, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.strokeStyle = "#100805";
+        targetCtx.lineWidth = u * 0.022;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-u * 0.115, u * 0.005);
+        targetCtx.quadraticCurveTo(0, -u * 0.08, u * 0.115, -u * 0.002);
+        targetCtx.stroke();
+
+        targetCtx.restore();
+      };
+      drawEye(-u * 0.21, -u * 0.065);
+      drawEye(u * 0.22, -u * 0.07);
+
+      // Soft rose smile
+      const lipGrad = targetCtx.createLinearGradient(0, u * 0.27, 0, u * 0.44);
+      lipGrad.addColorStop(0, "#cf5a5c");
+      lipGrad.addColorStop(0.5, "#e67c76");
+      lipGrad.addColorStop(1, "#9c3b40");
+      targetCtx.fillStyle = lipGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-u * 0.175, u * 0.33);
+      targetCtx.quadraticCurveTo(-u * 0.06, u * 0.26, 0, u * 0.30);
+      targetCtx.quadraticCurveTo(u * 0.06, u * 0.26, u * 0.185, u * 0.32);
+      targetCtx.quadraticCurveTo(0, u * 0.45, -u * 0.175, u * 0.33);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      targetCtx.fillStyle = "rgba(255, 238, 232, 0.65)";
+      targetCtx.beginPath();
+      targetCtx.ellipse(u * 0.02, u * 0.365, u * 0.065, u * 0.017, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Framing hair strands
+      targetCtx.fillStyle = "#120a07";
+      targetCtx.beginPath();
+      targetCtx.moveTo(-u * 0.58, -u * 0.36);
+      targetCtx.quadraticCurveTo(-u * 0.32, -u * 0.70, u * 0.14, -u * 0.64);
+      targetCtx.quadraticCurveTo(-u * 0.35, -u * 0.50, -u * 0.49, u * 0.18);
+      targetCtx.quadraticCurveTo(-u * 0.67, -u * 0.06, -u * 0.58, -u * 0.36);
+      targetCtx.fill();
+
+      // Pearl earring
+      const px = -u * 0.51;
+      const py = u * 0.31;
+      const pGlow = targetCtx.createRadialGradient(px, py, u * 0.01, px, py, u * 0.12);
+      pGlow.addColorStop(0, "rgba(255, 252, 245, 1)");
+      pGlow.addColorStop(0.35, "rgba(246, 234, 214, 0.75)");
+      pGlow.addColorStop(1, "rgba(232, 196, 154, 0)");
+      targetCtx.fillStyle = pGlow;
+      targetCtx.beginPath();
+      targetCtx.arc(px, py, u * 0.12, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = "#fffdf8";
+      targetCtx.beginPath();
+      targetCtx.arc(px, py, u * 0.038, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.restore();
+    }
+
+    /**
+     * =========================================================================
+     * 3. IMAGE PROCESSING & PER-PIXEL COMPOSITING PIPELINE
+     * =========================================================================
+     */
+    function processPhotoAndComposite() {
+      const S = ENGINE_SIZE;
+      const P = window.innerWidth >= 768 ? 900 : 640;
+      const workCanvas = document.createElement("canvas");
+      workCanvas.width = P;
+      workCanvas.height = P;
+      const wCtx = workCanvas.getContext("2d", { willReadFrequently: true });
+
+      if (currentSourceImage) {
+        const img = currentSourceImage;
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        wCtx.fillStyle = "#070606";
+        wCtx.fillRect(0, 0, P, P);
+        wCtx.drawImage(img, sx, sy, side, side, 0, 0, P, P);
+      } else {
+        drawHighArtPlaceholder(wCtx, P);
+      }
+
+      try {
+        const imgData = wCtx.getImageData(0, 0, P, P);
+        const data = imgData.data;
+        const len = data.length;
+
+        // Auto-levels histogram stretch
+        const hist = new Uint32Array(256);
+        for (let i = 0; i < len; i += 4) {
+          const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) | 0;
+          hist[lum]++;
+        }
+        const totalPx = P * P;
+        let acc = 0, low = 0, high = 255;
+        for (let i = 0; i < 256; i++) {
+          acc += hist[i];
+          if (acc >= totalPx * 0.02) { low = i; break; }
+        }
+        acc = 0;
+        for (let i = 255; i >= 0; i--) {
+          acc += hist[i];
+          if (acc >= totalPx * 0.02) { high = i; break; }
+        }
+        const range = Math.max(24, high - low);
+
+        // 3x3 Unsharp-mask edge sharpening & tone grading
+        const srcCopy = new Uint8ClampedArray(data);
+        const sharpAmt = tune.sharpen * 1.15;
+        const contrast = tune.contrast;
+
+        for (let y = 0; y < P; y++) {
+          for (let x = 0; x < P; x++) {
+            const idx = (y * P + x) * 4;
+            let r = data[idx];
+            let g = data[idx + 1];
+            let b = data[idx + 2];
+
+            if (x > 0 && x < P - 1 && y > 0 && y < P - 1) {
+              const up = idx - P * 4;
+              const dn = idx + P * 4;
+              const lf = idx - 4;
+              const rt = idx + 4;
+              const blurR = (srcCopy[up] + srcCopy[dn] + srcCopy[lf] + srcCopy[rt] + srcCopy[idx] * 4) * 0.125;
+              const blurG = (srcCopy[up + 1] + srcCopy[dn + 1] + srcCopy[lf + 1] + srcCopy[rt + 1] + srcCopy[idx + 1] * 4) * 0.125;
+              const blurB = (srcCopy[up + 2] + srcCopy[dn + 2] + srcCopy[lf + 2] + srcCopy[rt + 2] + srcCopy[idx + 2] * 4) * 0.125;
+              r = clamp(r + (r - blurR) * sharpAmt, 0, 255);
+              g = clamp(g + (g - blurG) * sharpAmt, 0, 255);
+              b = clamp(b + (b - blurB) * sharpAmt, 0, 255);
+            }
+
+            r = clamp((r - low) / range, 0, 1);
+            g = clamp((g - low) / range, 0, 1);
+            b = clamp((b - low) / range, 0, 1);
+
+            const applyCurve = (v) => {
+              let lifted = Math.pow(v, 0.88);
+              let centered = clamp((lifted - 0.5) * contrast + 0.5, 0, 1);
+              return centered * centered * (3 - 2 * centered) * 0.35 + centered * 0.65;
+            };
+
+            r = applyCurve(r);
+            g = applyCurve(g);
+            b = applyCurve(b);
+
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+            let outR, outG, outB;
+            if (tune.tone === "sepia-rose") {
+              const sepR = clamp(lum * 1.12, 0, 1);
+              const sepG = clamp(lum * 0.93, 0, 1);
+              const sepB = clamp(lum * 0.75, 0, 1);
+              outR = sepR * 0.64 + r * 0.36;
+              outG = sepG * 0.64 + g * 0.36;
+              outB = sepB * 0.64 + b * 0.36;
+            } else if (tune.tone === "noir-bw") {
+              outR = lum;
+              outG = lum;
+              outB = lum;
+            } else {
+              outR = clamp(r * 1.03, 0, 1);
+              outG = clamp(g * 1.01, 0, 1);
+              outB = clamp(b * 0.99, 0, 1);
+            }
+
+            outR = clamp(outR * 0.94 + 0.042, 0, 1);
+            outG = clamp(outG * 0.94 + 0.032, 0, 1);
+            outB = clamp(outB * 0.94 + 0.025, 0, 1);
+
+            data[idx]     = (outR * 255) | 0;
+            data[idx + 1] = (outG * 255) | 0;
+            data[idx + 2] = (outB * 255) | 0;
+          }
+        }
+
+        wCtx.putImageData(imgData, 0, 0);
+
+        const vig = wCtx.createRadialGradient(P * 0.5, P * 0.5, P * 0.34, P * 0.5, P * 0.5, P * 0.52);
+        vig.addColorStop(0, "rgba(7, 6, 6, 0)");
+        vig.addColorStop(0.75, "rgba(7, 6, 6, 0.38)");
+        vig.addColorStop(1, "rgba(7, 6, 6, 1)");
+        wCtx.fillStyle = vig;
+        wCtx.fillRect(0, 0, P, P);
+      } catch (err) {
+        console.warn("Pixel processing skipped:", err);
+      }
+
+      photoProcCanvas.width = S;
+      photoProcCanvas.height = S;
+      photoProcCtx.imageSmoothingEnabled = true;
+      photoProcCtx.imageSmoothingQuality = "high";
+      photoProcCtx.drawImage(workCanvas, 0, 0, S, S);
+
+      compositeCanvas.width = S;
+      compositeCanvas.height = S;
+      compositeCtx.clearRect(0, 0, S, S);
+      compositeCtx.drawImage(textMaskCanvas, 0, 0);
+      compositeCtx.globalCompositeOperation = "source-in";
+      compositeCtx.drawImage(photoProcCanvas, 0, 0);
+      compositeCtx.globalCompositeOperation = "source-over";
+
+      needsRender = true;
+    }
+
+    /**
+     * =========================================================================
+     * 4. SCROLL MAPPING, VIEWPORT FRUSTUM CULLING & SPATIAL LOOKUP
+     * =========================================================================
+     */
+    function getScrollMetrics(p) {
+      const zoom = Math.pow(14, 1 - p);
+      const baseSize = Math.min(viewW, viewH) * 0.94;
+      const drawSize = baseSize * zoom;
+      const offsetX = (viewW - drawSize) * 0.5;
+      const offsetY = (viewH - drawSize) * 0.5;
+      return { zoom, drawSize, offsetX, offsetY };
+    }
+
+    // Draws only the visible intersection of the offscreen layer to avoid GPU overdraw at 14x zoom
+    function drawCroppedLayer(sourceCanvas, offsetX, offsetY, drawSize) {
+      const dx0 = Math.max(0, offsetX);
+      const dy0 = Math.max(0, offsetY);
+      const dx1 = Math.min(viewW, offsetX + drawSize);
+      const dy1 = Math.min(viewH, offsetY + drawSize);
+      const dw = dx1 - dx0;
+      const dh = dy1 - dy0;
+      if (dw <= 0 || dh <= 0) return;
+
+      const scale = ENGINE_SIZE / drawSize;
+      const sx = (dx0 - offsetX) * scale;
+      const sy = (dy0 - offsetY) * scale;
+      const sw = dw * scale;
+      const sh = dh * scale;
+
+      ctx.drawImage(sourceCanvas, sx, sy, sw, sh, dx0, dy0, dw, dh);
+    }
+
+    function lookupLanguageAtScreen(sx, sy) {
+      const { drawSize, offsetX, offsetY } = getScrollMetrics(smoothScroll);
+      const normX = (sx - offsetX) / drawSize;
+      const normY = (sy - offsetY) / drawSize;
+      if (normX < 0 || normX > 1 || normY < 0 || normY > 1) return null;
+
+      const ex = normX * ENGINE_SIZE;
+      const ey = normY * ENGINE_SIZE;
+      const rowIdx = Math.floor(ey / rowHeightPx);
+      const row = rowData[rowIdx];
+      if (!row) return null;
+
+      let lo = 0, hi = row.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const item = row[mid];
+        if (ex >= item.x - 4 && ex <= item.x + item.w + 4) {
+          return item;
+        } else if (ex < item.x) {
+          hi = mid - 1;
+        } else {
+          lo = mid + 1;
+        }
+      }
+      return null;
+    }
+
+    function updateTargetScroll() {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      targetScroll = clamp(window.scrollY / maxScroll, 0, 1);
+      needsRender = true;
+    }
+
+    window.addEventListener("scroll", updateTargetScroll, { passive: true });
+
+    /**
+     * =========================================================================
+     * 5. FRAMERATE-INDEPENDENT 60/120FPS RENDER LOOP WITH IDLE SKIPPING
+     * =========================================================================
+     */
+    function render(now) {
+      requestAnimationFrame(render);
+
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = now;
+
+      const diff = targetScroll - smoothScroll;
+      if (Math.abs(diff) > 0.00015) {
+        // Exponential framerate-independent damping
+        const factor = 1 - Math.exp(-7.5 * dt);
+        smoothScroll += diff * factor;
+        needsRender = true;
+      } else if (smoothScroll !== targetScroll) {
+        smoothScroll = targetScroll;
+        needsRender = true;
+      }
+
+      if (!needsRender) return;
+      needsRender = false;
+
+      const p = smoothScroll;
+
+      // Update right-edge vertical scroll progress bar
+      scrollProgressBar.style.height = `${(p * 100).toFixed(1)}%`;
+
+      // Fade out scroll prompt as soon as user starts scrolling
+      const promptOpacity = clamp(1 - p * 12, 0, 1);
+      scrollPromptEl.style.opacity = promptOpacity.toFixed(3);
+      scrollPromptEl.style.transform = `translate(-50%, ${(1 - promptOpacity) * 14}px)`;
+
+      // Update milestone whisper caption
+      updateMilestoneCaption(p);
+
+      // Compute layer opacities strictly from scroll progress
+      const surroundingAlpha = clamp((p - 0.04) / 0.28, 0, 1);
+      const photoReveal = easeOutCubic(clamp((p - 0.24) / 0.66, 0, 1));
+      const heroGlowAlpha = clamp(1 - (p - 0.18) / 0.32, 0, 1);
+
+      const { drawSize, offsetX, offsetY } = getScrollMetrics(p);
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#070606";
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      // Layer 1: Subtle adjustable photo clarity blend
+      if (photoReveal > 0.002 && tune.clarity > 0.001) {
+        ctx.globalAlpha = photoReveal * tune.clarity;
+        drawCroppedLayer(photoProcCanvas, offsetX, offsetY, drawSize);
+      }
+
+      // Layer 2: Surrounding 60-language uniform warm text
+      if (surroundingAlpha > 0.002 && photoReveal < 0.995) {
+        ctx.globalAlpha = surroundingAlpha * (1 - photoReveal);
+        drawCroppedLayer(uniformTextCanvas, offsetX, offsetY, drawSize);
+      }
+
+      // Layer 3: Ultra-sharp per-pixel composited typographic portrait
+      if (photoReveal > 0.002) {
+        ctx.globalAlpha = photoReveal;
+        drawCroppedLayer(compositeCanvas, offsetX, offsetY, drawSize);
+      }
+
+      // Layer 4: Glowing center hero "Be together"
+      if (heroGlowAlpha > 0.002) {
+        ctx.globalAlpha = heroGlowAlpha;
+        drawCroppedLayer(heroOnlyCanvas, offsetX, offsetY, drawSize);
+      }
+
+      ctx.globalAlpha = 1;
+
+      // Layer 5: Interactive hover/touch spotlight & thin circular reticle
+      if (pointer.active && !pointer.isScrollingTouch && p > 0.12) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const spotR = 110;
+        const grad = ctx.createRadialGradient(pointer.x, pointer.y, 4, pointer.x, pointer.y, spotR);
+        grad.addColorStop(0, "rgba(246, 234, 214, 0.16)");
+        grad.addColorStop(0.45, "rgba(232, 196, 154, 0.07)");
+        grad.addColorStop(1, "rgba(232, 196, 154, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, spotR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(246, 234, 214, 0.55)";
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, 12, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(246, 234, 214, 0.85)";
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Layer 6: Floating language pill under pointer
+      if (pointer.active && !pointer.isScrollingTouch && p > 0.12) {
+        const hit = lookupLanguageAtScreen(pointer.x, pointer.y);
+        if (hit) {
+          if (pointer.hoveredItem !== hit) {
+            pointer.hoveredItem = hit;
+            tooltipNameEl.textContent = hit.lang;
+            tooltipPhraseEl.textContent = hit.text;
+          }
+          const tx = clamp(pointer.x, 90, viewW - 90);
+          const ty = Math.max(58, pointer.y - 38);
+          tooltipEl.style.transform = `translate(${tx}px, ${ty}px) translate(-50%, -50%)`;
+          tooltipEl.style.opacity = "1";
+        } else {
+          tooltipEl.style.opacity = "0";
+        }
+      } else {
+        tooltipEl.style.opacity = "0";
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. BACKGROUND MP3 MUSIC ENGINE (RELIABLE AUTOPLAY, FADE-IN & UPLOAD)
+     * =========================================================================
+     */
+    function fadeVolumeTo(targetVol, durationMs = 1400) {
+      cancelAnimationFrame(audioFadeFrame);
+      const startVol = bgMusic.volume;
+      const startTime = performance.now();
+
+      function step(now) {
+        const t = clamp((now - startTime) / durationMs, 0, 1);
+        bgMusic.volume = startVol + (targetVol - startVol) * t;
+        if (t < 1) {
+          audioFadeFrame = requestAnimationFrame(step);
+        }
+      }
+      audioFadeFrame = requestAnimationFrame(step);
+    }
+
+    function updateMusicUI() {
+      if (isMusicPlaying) {
+        btnMusicToggle.classList.add("is-playing");
+      } else {
+        btnMusicToggle.classList.remove("is-playing");
+      }
+    }
+
+    function startMusicWithFade(silentIfBlocked = false) {
+      if (!hasAudioSource) return Promise.resolve(false);
+      bgMusic.volume = 0;
+      const playPromise = bgMusic.play();
+      if (playPromise !== undefined) {
+        return playPromise.then(() => {
+          isMusicPlaying = true;
+          userPausedMusic = false;
+          updateMusicUI();
+          fadeVolumeTo(0.65, 1500);
+          return true;
+        }).catch(() => {
+          if (!silentIfBlocked) {
+            showToast("Tap the music icon to play song");
+          }
+          return false;
+        });
+      }
+      return Promise.resolve(false);
+    }
+
+    function toggleMusic() {
+      if (!hasAudioSource) {
+        audioUploadInput.click();
+        return;
+      }
+      if (isMusicPlaying) {
+        bgMusic.pause();
+        isMusicPlaying = false;
+        userPausedMusic = true;
+        updateMusicUI();
+        showToast("Music paused");
+      } else {
+        startMusicWithFade(false);
+        showToast("Playing background song");
+      }
+    }
+
+    function initBackgroundMusic() {
+      const hasCustomSong = Boolean(CUSTOM_SONG_URL && CUSTOM_SONG_URL.trim() !== "");
+
+      const removeUnlockListeners = () => {
+        window.removeEventListener("pointerdown", unlockAutoplay);
+        window.removeEventListener("touchstart", unlockAutoplay);
+        window.removeEventListener("click", unlockAutoplay);
+        window.removeEventListener("keydown", unlockAutoplay);
+      };
+
+      const tryAutoplay = () => {
+        if (!hasAudioSource || isMusicPlaying || userPausedMusic) return;
+        startMusicWithFade(true).then((started) => {
+          if (started) {
+            removeUnlockListeners();
+          }
+        });
+      };
+
+      const unlockAutoplay = (e) => {
+        if (userPausedMusic) {
+          removeUnlockListeners();
+          return;
+        }
+        // Avoid double-toggling when user explicitly clicks the music controls
+        if (e && e.target && (btnMusicToggle.contains(e.target) || btnUploadAudio.contains(e.target))) {
+          return;
+        }
+        tryAutoplay();
+      };
+
+      bgMusic.addEventListener("canplay", () => {
+        hasAudioSource = true;
+        tryAutoplay();
+      });
+
+      bgMusic.addEventListener("error", () => {
+        hasAudioSource = false;
+        isMusicPlaying = false;
+        updateMusicUI();
+      });
+
+      if (hasCustomSong) {
+        hasAudioSource = true;
+        bgMusic.src = CUSTOM_SONG_URL;
+        bgMusic.load();
+      }
+
+      // Keep listeners active until playback actually succeeds on a valid user gesture
+      window.addEventListener("pointerdown", unlockAutoplay, { passive: true });
+      window.addEventListener("touchstart", unlockAutoplay, { passive: true });
+      window.addEventListener("click", unlockAutoplay, { passive: true });
+      window.addEventListener("keydown", unlockAutoplay, { passive: true });
+
+      // Attempt immediate autoplay right away for browsers that permit it
+      tryAutoplay();
+    }
+
+    btnMusicToggle.addEventListener("click", toggleMusic);
+    btnUploadAudio.addEventListener("click", () => audioUploadInput.click());
+
+    audioUploadInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      bgMusic.src = url;
+      bgMusic.load();
+      hasAudioSource = true;
+      userPausedMusic = false;
+      startMusicWithFade(false);
+      showToast(`Playing: ${file.name}`);
+      audioUploadInput.value = "";
+    });
+
+    /**
+     * =========================================================================
+     * 7. POINTER SPOTLIGHT, UPLOAD, DRAG-AND-DROP & RESPONSIVE CONTROLS
+     * =========================================================================
+     */
+    canvas.addEventListener("mousemove", (e) => {
+      pointer.active = true;
+      pointer.isScrollingTouch = false;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      needsRender = true;
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      pointer.active = false;
+      needsRender = true;
+    });
+
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        pointer.active = true;
+        pointer.isScrollingTouch = false;
+        pointer.touchStartY = e.touches[0].clientY;
+        pointer.x = e.touches[0].clientX;
+        pointer.y = e.touches[0].clientY;
+        needsRender = true;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 1) {
+        const dy = Math.abs(e.touches[0].clientY - pointer.touchStartY);
+        if (dy > 14) {
+          pointer.isScrollingTouch = true;
+        }
+        pointer.x = e.touches[0].clientX;
+        pointer.y = e.touches[0].clientY;
+        needsRender = true;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", () => {
+      setTimeout(() => {
+        pointer.active = false;
+        pointer.isScrollingTouch = false;
+        needsRender = true;
+      }, 950);
+    }, { passive: true });
+
+    // Photo upload
+    function loadPhotoFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          currentSourceImage = img;
+          processPhotoAndComposite();
+          showToast("Photo loaded — scroll to reveal");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById("btnUpload").addEventListener("click", () => uploadInput.click());
+    uploadInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) loadPhotoFile(e.target.files[0]);
+      uploadInput.value = "";
+    });
+
+    // Global drag & drop
+    window.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropOverlay.style.opacity = "1";
+    });
+    window.addEventListener("dragleave", (e) => {
+      if (e.relatedTarget === null) dropOverlay.style.opacity = "0";
+    });
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropOverlay.style.opacity = "0";
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        const file = e.dataTransfer.files[0];
+        if (file.type.startsWith("audio/")) {
+          const url = URL.createObjectURL(file);
+          bgMusic.src = url;
+          bgMusic.load();
+          hasAudioSource = true;
+          startMusicWithFade(false);
+          showToast(`Playing: ${file.name}`);
+        } else {
+          loadPhotoFile(file);
+        }
+      }
+    });
+
+    // Synced Desktop & Mobile Clarity / Contrast Sliders
+    let reprocessTimer = null;
+
+    function syncClarity(val) {
+      tune.clarity = val / 100;
+      sliderClarity.value = val;
+      sliderClarityMobile.value = val;
+      mobileClarityVal.textContent = `${val}%`;
+      needsRender = true;
+    }
+
+    function syncContrast(val) {
+      tune.contrast = val / 100;
+      sliderContrast.value = val;
+      sliderContrastMobile.value = val;
+      mobileContrastVal.textContent = `${val}%`;
+      clearTimeout(reprocessTimer);
+      reprocessTimer = setTimeout(processPhotoAndComposite, 55);
+    }
+
+    sliderClarity.addEventListener("input", () => syncClarity(sliderClarity.value));
+    sliderClarityMobile.addEventListener("input", () => syncClarity(sliderClarityMobile.value));
+    sliderContrast.addEventListener("input", () => syncContrast(sliderContrast.value));
+    sliderContrastMobile.addEventListener("input", () => syncContrast(sliderContrastMobile.value));
+
+    // Mobile Tune Popover toggle
+    let mobileTuneOpen = false;
+    function setMobileTuneOpen(open) {
+      mobileTuneOpen = open;
+      if (open) {
+        mobileTunePopover.style.opacity = "1";
+        mobileTunePopover.style.pointerEvents = "auto";
+        mobileTunePopover.style.transform = "translate(-50%, 0)";
+      } else {
+        mobileTunePopover.style.opacity = "0";
+        mobileTunePopover.style.pointerEvents = "none";
+        mobileTunePopover.style.transform = "translate(-50%, 8px)";
+      }
+    }
+
+    btnMobileTune.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setMobileTuneOpen(!mobileTuneOpen);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (mobileTuneOpen && !mobileTunePopover.contains(e.target) && !btnMobileTune.contains(e.target)) {
+        setMobileTuneOpen(false);
+      }
+    });
+
+    // Tone switcher button
+    const btnTone = document.getElementById("btnTone");
+    btnTone.addEventListener("click", () => {
+      toneIndex = (toneIndex + 1) % TONES.length;
+      tune.tone = TONES[toneIndex].id;
+      btnTone.textContent = TONES[toneIndex].label;
+      processPhotoAndComposite();
+    });
+
+    // Gift Mode toggle (eye icon or press 'H')
+    function toggleGiftMode() {
+      document.body.classList.toggle("gift-mode");
+      setMobileTuneOpen(false);
+    }
+    document.getElementById("btnGiftMode").addEventListener("click", toggleGiftMode);
+    document.getElementById("giftExitHint").addEventListener("click", toggleGiftMode);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "h" || e.key === "H") toggleGiftMode();
+      if (e.key === "m" || e.key === "M") toggleMusic();
+    });
+
+    /**
+     * =========================================================================
+     * 8. ANTI-JITTER RESIZE & BOOTSTRAP
+     * =========================================================================
+     */
+    let lastResizeWidth = window.innerWidth;
+
+    function resizeViewport(force = false) {
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      // Avoid mobile address-bar jitter unless width changed or height changed significantly
+      if (!force && nextW === lastResizeWidth && Math.abs(nextH - viewH) < 120) {
+        return;
+      }
+      lastResizeWidth = nextW;
+      viewW = nextW;
+      viewH = nextH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      canvas.style.width = viewW + "px";
+      canvas.style.height = viewH + "px";
+      updateTargetScroll();
+      needsRender = true;
+    }
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window._rTimer);
+      window._rTimer = setTimeout(() => resizeViewport(false), 110);
+    });
+
+    window.addEventListener("orientationchange", () => {
+      setTimeout(() => resizeViewport(true), 200);
+    });
+
+    function finishBoot() {
+      processPhotoAndComposite();
+      lastFrameTime = performance.now();
+      requestAnimationFrame(render);
+      // Fade out brief loader
+      requestAnimationFrame(() => {
+        stageLoader.style.opacity = "0";
+        setTimeout(() => {
+          stageLoader.style.display = "none";
+        }, 580);
+      });
+    }
+
+    window.onload = function () {
+      window.scrollTo(0, 0);
+      resizeViewport(true);
+      initBackgroundMusic();
+
+      // Build heavy text mask on next paint so loader appears immediately
+      setTimeout(() => {
+        buildTextMaskAndGrid();
+
+        if (CUSTOM_PHOTO_URL && CUSTOM_PHOTO_URL.trim() !== "") {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            currentSourceImage = img;
+            finishBoot();
+          };
+          img.onerror = () => {
+            finishBoot();
+          };
+          img.src = CUSTOM_PHOTO_URL;
+        } else {
+          finishBoot();
+        }
+      }, 30);
+    };
+  </script>
+</body>
+</html>
