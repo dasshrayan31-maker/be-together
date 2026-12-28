@@ -404,18 +404,18 @@
   <script>
     // =========================================================================
     // PERSONAL PHOTO SETTING:
-    // Put your photo filename here (e.g. "my-photo.jpg") when hosting online.
+    // Put your photo filename here (e.g. "./my-photo.jpg") when hosting online.
     // If it is missing or fails to load, the built-in studio portrait is used.
     // =========================================================================
-    const CUSTOM_PHOTO_URL = "my-photo.jpg";
+    const CUSTOM_PHOTO_URL = "./my-photo.jpg";
 
     // =========================================================================
     // PERSONAL BACKGROUND SONG SETTING:
-    // Put your MP3 filename here (e.g. "my-song.mp3") in the same folder when
+    // Put your MP3 filename here (e.g. "./my-song.mp3") in the same folder when
     // hosting online. You can also click the + icon next to the music note to
     // test any local MP3 file right in the preview.
     // =========================================================================
-    const CUSTOM_SONG_URL = "my-song.mp3";
+    const CUSTOM_SONG_URL = "./my-song.mp3";
 
     /**
      * =========================================================================
@@ -1683,12 +1683,17 @@
 
         if (CUSTOM_PHOTO_URL && CUSTOM_PHOTO_URL.trim() !== "") {
           const img = new Image();
-          img.crossOrigin = "anonymous";
+          // Only set crossOrigin for external URLs; same-origin images (Codespaces / GitHub Pages)
+          // must NOT use crossOrigin="anonymous" or Codespaces auth cookies get stripped.
+          if (/^https?:\/\//i.test(CUSTOM_PHOTO_URL)) {
+            img.crossOrigin = "anonymous";
+          }
           img.onload = () => {
             currentSourceImage = img;
             finishBoot();
           };
           img.onerror = () => {
+            console.warn("Could not load custom photo:", CUSTOM_PHOTO_URL);
             finishBoot();
           };
           img.src = CUSTOM_PHOTO_URL;
